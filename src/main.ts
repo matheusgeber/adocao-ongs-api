@@ -1,16 +1,18 @@
 import cluster from 'node:cluster';
+import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 
-process.loadEnvFile();
+// no deploy as variáveis vêm do painel da plataforma, sem arquivo .env
+if (existsSync('.env')) process.loadEnvFile();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.enableCors({ origin: 'http://localhost:3001' });
+  app.enableCors({ origin: process.env.CORS_ORIGIN ?? 'http://localhost:3001' });
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
