@@ -43,6 +43,12 @@ export class AdotanteService {
     return adotante;
   }
 
+  async findByUsuarioId(usuarioId: string) {
+    const adotante = await this.adotanteRepository.findByUsuarioId(usuarioId);
+    if (!adotante) throw new NotFoundException('Você ainda não tem cadastro de adotante.');
+    return adotante;
+  }
+
   async update(id: string, updateAdotanteDto: Partial<CreateAdotanteDto>) {
     await this.findOne(id);
     return this.adotanteRepository.update(id, updateAdotanteDto);

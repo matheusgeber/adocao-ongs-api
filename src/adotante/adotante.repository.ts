@@ -18,6 +18,10 @@ export class AdotanteRepository {
         return this.prisma.adotante.findUnique({ where: { id } });
     }
 
+    async findByUsuarioId(usuarioId: string) {
+        return this.prisma.adotante.findUnique({ where: { usuarioId } });
+    }
+
     async update(id: string, data: Prisma.AdotanteUpdateInput) {
         return this.prisma.adotante.update({ where: { id }, data });
     }
