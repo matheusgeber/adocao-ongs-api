@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { CreateAdotanteDto } from './dto/create-adotante.dto.js';
 import { ListarAdotantesDto } from './dto/listar-adotantes.dto.js';
 import { AdotanteRepository } from './adotante.repository.js';
@@ -8,6 +8,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { QuestionarioRevisadoEvent } from '../questionarios/questionario-revisado.event.js';
 import { OnEvent } from '@nestjs/event-emitter';
 
+function conflitoDeCadastro(erro: unknown): never {
+  if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2002') {
+    const campos = (erro.meta?.target as string[] | undefined) ?? [];
+    if (campos.includes('cpf')) throw new ConflictException('Já existe um adotante com este CPF.');
+    if (campos.includes('usuarioId')) throw new ConflictException('Este usuário já tem cadastro de adotante.');
+  }
+  throw erro;
+}
+
 @Injectable()
 export class AdotanteService {
   private readonly logger = new Logger(AdotanteService.name);
@@ -15,7 +24,11 @@ export class AdotanteService {
   constructor(private prisma: PrismaService, private readonly adotanteRepository: AdotanteRepository) { }
 
   async create(createAdotanteDto: CreateAdotanteDto) {
-    return this.adotanteRepository.create(createAdotanteDto);
+    try {
+      return await this.adotanteRepository.create(createAdotanteDto);
+    } catch (erro) {
+      conflitoDeCadastro(erro);
+    }
   }
 
   async findAll(filtros: ListarAdotantesDto) {
@@ -51,7 +64,11 @@ export class AdotanteService {
 
   async update(id: string, updateAdotanteDto: Partial<CreateAdotanteDto>) {
     await this.findOne(id);
-    return this.adotanteRepository.update(id, updateAdotanteDto);
+    try {
+      return await this.adotanteRepository.update(id, updateAdotanteDto);
+    } catch (erro) {
+      conflitoDeCadastro(erro);
+    }
   }
 
   async desbloquear(id: string) {
