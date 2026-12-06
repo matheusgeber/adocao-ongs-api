@@ -32,6 +32,13 @@ export class AdotanteController {
     return this.adotanteService.findAll(query);
   }
 
+  @Get('me')
+  @ApiOperation({ summary: 'Devolve o cadastro de adotante do usuário logado.' })
+  @Roles(Perfil.ADOTANTE)
+  findMe(@UsuarioLogado() usuario: UsuarioAutenticado) {
+    return this.adotanteService.findByUsuarioId(usuario.id);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Busca os detalhes de um adotante específico pelo ID.' })
   @Roles(Perfil.ADMIN, Perfil.ONG, Perfil.ADOTANTE)

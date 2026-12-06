@@ -101,6 +101,10 @@ export class QuestionariosService {
     return respostaPaginada(dados, total, filtros);
   }
 
+  async adotanteDoUsuario(usuarioId: string) {
+    return this.prisma.adotante.findUnique({ where: { usuarioId } });
+  }
+
   async findOne(id: string) {
     const questionario = await this.questionariosRepository.findById(id);
     if (!questionario) throw new NotFoundException('Questionário não encontrado');

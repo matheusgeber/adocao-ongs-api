@@ -21,7 +21,11 @@ export class QuestionariosController {
   @Roles(Perfil.ADOTANTE)
   @Post()
   @ApiOperation({ summary: 'Submete e calcula as respostas de um novo questionário preenchido pelo adotante.' })
-  create(@Body() createQuestionarioDto: CreateQuestionarioDto) {
+  async create(@Body() createQuestionarioDto: CreateQuestionarioDto, @UsuarioLogado() usuario: UsuarioAutenticado) {
+    const adotante = await this.questionariosService.adotanteDoUsuario(usuario.id);
+    if (!adotante || adotante.id !== createQuestionarioDto.adotanteId) {
+      throw new ForbiddenException('Só é possível responder o questionário do próprio cadastro de adotante.');
+    }
     return this.questionariosService.create(createQuestionarioDto);
   }
 
@@ -37,8 +41,11 @@ export class QuestionariosController {
   @ApiOperation({ summary: 'Busca os detalhes, pontuação e respostas de um questionário específico.' })
   async findOne(@Param('id') id: string, @UsuarioLogado() usuario: UsuarioAutenticado) {
     const questionario = await this.questionariosService.findOne(id);
-    if (usuario.perfil === Perfil.ADOTANTE && questionario.adotanteId !== usuario.id) {
-      throw new ForbiddenException('Não pode ver o questionário de outro adotante.');
+    if (usuario.perfil === Perfil.ADOTANTE) {
+      const adotante = await this.questionariosService.adotanteDoUsuario(usuario.id);
+      if (questionario.adotanteId !== adotante?.id) {
+        throw new ForbiddenException('Não pode ver o questionário de outro adotante.');
+      }
     }
     return questionario;
   }
