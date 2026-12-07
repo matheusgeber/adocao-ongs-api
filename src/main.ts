@@ -1,16 +1,20 @@
 import cluster from 'node:cluster';
+import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 
-process.loadEnvFile();
+// no Render as variáveis vêm do painel e não existe .env
+if (existsSync('.env')) process.loadEnvFile();
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.enableCors({ origin: 'http://localhost:3001' });
+  // FRONT_URL aceita mais de uma origem separada por vírgula (ex.: localhost e Vercel)
+  const origens = (process.env.FRONT_URL ?? 'http://localhost:3001').split(',').map((url) => url.trim());
+  app.enableCors({ origin: origens });
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
